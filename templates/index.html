@@ -1,0 +1,472 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚗 AGV Navigation Control</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+        
+        .control-group {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        
+        .control-group h3 {
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 10px 5px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn.active {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        }
+        
+        .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .image-container {
+            text-align: center;
+            padding: 30px;
+        }
+        
+        #result-image {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin: 20px 0;
+        }
+        
+        .status-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 0 30px 30px;
+        }
+        
+        .status-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        
+        .status-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        
+        .params-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .param-input {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .param-input label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        
+        .param-input input {
+            padding: 10px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+        
+        .param-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .debug-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .file-input-label {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: inline-block;
+        }
+        
+        .file-input-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+            }
+            
+            .params-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .status-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 AGV Navigation Control</h1>
+            <p>Sistema de navegación autónoma para vehículos terrestres</p>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <h3>📷 Captura y Procesamiento</h3>
+                
+                <div class="file-input-wrapper">
+                    <input type="file" id="image-input" accept="image/*">
+                    <label for="image-input" class="file-input-label">📷 Cargar Imagen</label>
+                </div>
+                
+                <button class="btn" onclick="captureWebcam()">📹 Capturar Webcam</button>
+                <button class="btn" id="agv-toggle" onclick="toggleAGVMode()">🤖 Modo AGV: OFF</button>
+            </div>
+            
+            <div class="control-group">
+                <h3>⚙️ Parámetros PID</h3>
+                <div class="params-grid">
+                    <div class="param-input">
+                        <label>Kp (Proporcional)</label>
+                        <input type="number" id="kp" value="0.6" step="0.1" min="0" max="2">
+                    </div>
+                    <div class="param-input">
+                        <label>Ki (Integral)</label>
+                        <input type="number" id="ki" value="0.01" step="0.001" min="0" max="0.1">
+                    </div>
+                    <div class="param-input">
+                        <label>Kd (Derivativo)</label>
+                        <input type="number" id="kd" value="0.08" step="0.01" min="0" max="0.5">
+                    </div>
+                    <div class="param-input">
+                        <label>Max Angle (°)</label>
+                        <input type="number" id="max_angle" value="25" step="1" min="5" max="45">
+                    </div>
+                    <div class="param-input">
+                        <label>Alpha (Suavizado)</label>
+                        <input type="number" id="alpha" value="0.3" step="0.1" min="0.1" max="0.9">
+                    </div>
+                    <div class="param-input">
+                        <label>Vel Limit (°/frame)</label>
+                        <input type="number" id="vel_limit" value="5" step="1" min="1" max="20">
+                    </div>
+                </div>
+                <button class="btn" onclick="updateParams()" style="width: 100%; margin-top: 20px;">
+                    ✅ Actualizar Parámetros
+                </button>
+            </div>
+        </div>
+        
+        <div class="image-container">
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Procesando...</p>
+            </div>
+            <img id="result-image" style="display: none;" alt="Resultado">
+        </div>
+        
+        <div class="status-panel">
+            <div class="status-card">
+                <h4>🎯 Steering Angle</h4>
+                <div class="status-value" id="steering-value">0.0°</div>
+            </div>
+            <div class="status-card">
+                <h4>🎮 Modo</h4>
+                <div class="status-value" id="mode-value">Detección</div>
+            </div>
+            <div class="status-card">
+                <h4>📊 Confianza</h4>
+                <div class="status-value" id="confidence-value">0%</div>
+            </div>
+            <div class="status-card">
+                <h4>⚡ Estado</h4>
+                <div class="status-value" id="status-value">Listo</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group" style="width: 100%;">
+                <h3>🔍 Debug Info</h3>
+                <div class="debug-info" id="debug-info">
+                    Información de debugging aparecerá aquí...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let agvMode = false;
+        
+        // Cargar imagen
+        document.getElementById('image-input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                uploadImage(file);
+            }
+        });
+        
+        function uploadImage(file) {
+            showLoading(true);
+            
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            fetch('/upload_image', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                showLoading(false);
+                if (data.success) {
+                    document.getElementById('result-image').src = data.image;
+                    document.getElementById('result-image').style.display = 'block';
+                    updateStatus(data);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                showLoading(false);
+                alert('Error: ' + error);
+            });
+        }
+        
+        function captureWebcam() {
+            showLoading(true);
+            
+            fetch('/process_webcam')
+            .then(response => response.json())
+            .then(data => {
+                showLoading(false);
+                if (data.success) {
+                    document.getElementById('result-image').src = data.image;
+                    document.getElementById('result-image').style.display = 'block';
+                    updateStatus(data);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                showLoading(false);
+                alert('Error: ' + error);
+            });
+        }
+        
+        function toggleAGVMode() {
+            fetch('/toggle_agv_mode')
+            .then(response => response.json())
+            .then(data => {
+                agvMode = data.agv_mode;
+                const btn = document.getElementById('agv-toggle');
+                btn.textContent = agvMode ? '🤖 Modo AGV: ON' : '🤖 Modo AGV: OFF';
+                btn.classList.toggle('active', agvMode);
+                document.getElementById('mode-value').textContent = agvMode ? 'AGV Control' : 'Detección';
+                document.getElementById('status-value').textContent = data.message;
+            });
+        }
+        
+        function updateParams() {
+            const params = {
+                kp: document.getElementById('kp').value,
+                ki: document.getElementById('ki').value,
+                kd: document.getElementById('kd').value,
+                max_angle: document.getElementById('max_angle').value,
+                alpha: document.getElementById('alpha').value,
+                vel_limit: document.getElementById('vel_limit').value
+            };
+            
+            fetch('/update_params', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(params)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('status-value').textContent = 'Parámetros OK';
+                    setTimeout(() => {
+                        document.getElementById('status-value').textContent = 'Listo';
+                    }, 2000);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            });
+        }
+        
+        function updateStatus(data) {
+            if (data.steering !== undefined) {
+                document.getElementById('steering-value').textContent = data.steering.toFixed(1) + '°';
+            }
+            
+            if (data.debug) {
+                if (data.debug.confidence) {
+                    document.getElementById('confidence-value').textContent = 
+                        Math.round(data.debug.confidence * 100) + '%';
+                }
+                
+                document.getElementById('debug-info').textContent = 
+                    JSON.stringify(data.debug, null, 2);
+            }
+        }
+        
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+        
+        // Actualizar estado cada segundo
+        setInterval(() => {
+            fetch('/get_status')
+            .then(response => response.json())
+            .then(data => {
+                if (data.agv_mode !== agvMode) {
+                    agvMode = data.agv_mode;
+                    const btn = document.getElementById('agv-toggle');
+                    btn.textContent = agvMode ? '🤖 Modo AGV: ON' : '🤖 Modo AGV: OFF';
+                    btn.classList.toggle('active', agvMode);
+                    document.getElementById('mode-value').textContent = 
+                        agvMode ? 'AGV Control' : 'Detección';
+                }
+            })
+            .catch(() => {}); // Ignore errors for status updates
+        }, 1000);
+    </script>
+</body>
+</html>
